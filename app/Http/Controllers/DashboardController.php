@@ -8,10 +8,9 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $totalMahasiswa = count(session('data_mahasiswa',[]));
+        $totalMahasiswa = count(session('data_mahasiswa', []));
         $totalNilai = count(session('data_nilai', []));
 
-        return view('dasboard', compect('totalMahasiswa', 'totalNilai'));
-
+        return view('dashboard', compact('totalMahasiswa', 'totalNilai'));
     }
 }
