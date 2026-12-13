@@ -11,52 +11,49 @@ class NilaiController extends Controller
         $mahasiswa = session('data_mahasiswa', []);
         $daftarNilai = session('data_nilai', []);
 
-        return view('nilai.index', compact('mahasiswa', 'daftarNilai'));
+        return view('nilai', compact('mahasiswa', 'daftarNilai'));
     }
 
     public function store(Request $request)
     {
-        $tugas = $request->tugas;
-        $uts = $request->uts;
-        $uas = $request->uas;
+        $request->validate([
+            'nama_mahasiswa' => 'required|string',
+            'mata_kuliah' => 'required|string',
+            'tugas' => 'required|numeric|min:0|max:100',
+            'uts' => 'required|numeric|min:0|max:100',
+            'uas' => 'required|numeric|min:0|max:100',
+        ]);
 
-        if ($tugas < 0 || $tugas > 100 || $uts < 0 || $uts > 100 || $uas < 0 || $uas > 100) {
-            return redirect()->route('nilai.index')->with('error', 'Gagal! Nilai harus berada di antara 0 sampai 100.');
-        }
+        // Hitung nilai akhir (20% Tugas, 30% UTS, 50% UAS)
+        $nilaiAkhir = ($request->tugas * 0.2) + ($request->uts * 0.3) + ($request->uas * 0.5);
 
-        $nilaiAkhir = (0.2 * $tugas) + (0.3 * $uts) + (0.5 * $uas);
-
+        // Tentukan Grade & Predikat
         if ($nilaiAkhir >= 85) {
             $grade = 'A';
-            $status = 'Lulus';
+            $predikat = 'Sangat Baik';
         } elseif ($nilaiAkhir >= 75) {
             $grade = 'B';
-            $status = 'Lulus';
-        } elseif ($nilaiAkhir >= 60) {
+            $predikat = 'Baik';
+        } elseif ($nilaiAkhir >= 65) {
             $grade = 'C';
-            $status = 'Lulus';
-        } else {
+            $predikat = 'Cukup';
+        } elseif ($nilaiAkhir >= 50) {
             $grade = 'D';
-            $status = 'Tidak Lulus';
+            $predikat = 'Kurang';
+        } else {
+            $grade = 'E';
+            $predikat = 'Sangat Kurang';
         }
 
-        switch ($grade) {
-            case 'A':
-                $predikat = 'Sangat Memuaskan';
-                break;
-            case 'B':
-                $predikat = 'Memuaskan';
-                break;
-            default:
-                $predikat = 'Perlu Perbaikan';
-                break;
-        }
+        // Tentukan Status Kelulusan
+        $status = $nilaiAkhir >= 65 ? 'Lulus' : 'Tidak Lulus';
 
+        // Simpan ke dalam session
         $daftarNilai = session('data_nilai', []);
         $daftarNilai[] = [
             'nama_mahasiswa' => $request->nama_mahasiswa,
             'mata_kuliah' => $request->mata_kuliah,
-            'nilai_akhir' => number_format($nilaiAkhir, 2),
+            'nilai_akhir' => round($nilaiAkhir, 2),
             'grade' => $grade,
             'predikat' => $predikat,
             'status' => $status,
@@ -64,6 +61,6 @@ class NilaiController extends Controller
 
         session(['data_nilai' => $daftarNilai]);
 
-        return redirect()->route('nilai.index')->with('success', 'Nilai berhasil diproses dan disimpan!');
+        return redirect()->route('nilai.index')->with('success', 'Data nilai berhasil dihitung dan disimpan!');
     }
 }
